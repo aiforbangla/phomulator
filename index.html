@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phomulator — Photography Simulator</title>
+  <meta name="description" content="Interactive photography simulator & learning platform. Master exposure, depth of field, composition, and lighting — no camera needed." />
+  <meta name="theme-color" content="#09090d" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📷</text></svg>" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #09090d; overflow: hidden; }
+    #root { min-height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script type="text/babel" data-type="module" src="photography-studio.jsx"></script>
+  <script type="text/babel">
+    const { createElement } = React;
+    const script = document.querySelector('script[src="photography-studio.jsx"]');
+    
+    // Wait for the external script to load, then render
+    function init() {
+      if (typeof App !== 'undefined') {
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(createElement(App));
+      } else {
+        // Fallback: fetch and eval
+        fetch('photography-studio.jsx')
+          .then(r => r.text())
+          .then(code => {
+            // Transform JSX to JS
+            const transformed = Babel.transform(code, {
+              presets: ['react'],
+              plugins: []
+            }).code;
+            
+            // Replace import/export for browser
+            const browserCode = transformed
+              .replace(/import\s+\{[^}]+\}\s+from\s+["']react["'];?/g, 
+                'const { useState, useEffect, useCallback, useMemo, useRef } = React;')
+              .replace(/export\s+default\s+/g, 'window.__PhomulatorApp = ');
+            
+            // Execute
+            const scriptEl = document.createElement('script');
+            scriptEl.textContent = browserCode;
+            document.body.appendChild(scriptEl);
+            
+            // Render
+            const root = ReactDOM.createRoot(document.getElementById('root'));
+            root.render(createElement(window.__PhomulatorApp));
+          })
+          .catch(err => {
+            document.getElementById('root').innerHTML = 
+              '<div style="color:#e07820;padding:40px;font-family:system-ui;text-align:center">' +
+              '<h1>Phomulator</h1><p style="color:#8a8aa2;margin-top:12px">Loading error. Please refresh.</p>' +
+              '<pre style="color:#e05050;margin-top:12px;font-size:12px">' + err.message + '</pre></div>';
+          });
+      }
+    }
+    
+    // Give external script time to load
+    setTimeout(init, 500);
+  </script>
+</body>
+</html>
